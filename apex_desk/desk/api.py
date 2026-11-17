@@ -181,6 +181,9 @@ def scan() -> Any:
 
 @app.get("/api/positions")
 def positions(status: str = "open") -> Any:
+    from desk import view
+    if view.is_on():
+        return view.positions(status)
     order = "exit_date DESC, ticker" if status == "closed" else "entry_date DESC, ticker"
     return db.q(f"SELECT * FROM positions WHERE status=? ORDER BY {order}", (status,))
 
@@ -200,28 +203,46 @@ def trades(days: int = Query(90, le=400)) -> Any:
 @app.get("/api/pnl/daily")
 def pnl_daily() -> Any:
     """Portfolio roll-up per close-of-business day (newest first)."""
-    from desk import pnl
-    return pnl.daily()
+    from desk import pnl, view
+    return view.pnl_daily() if view.is_on() else pnl.daily()
 
 
 @app.get("/api/pnl/positions")
 def pnl_positions() -> Any:
     """Per-position, per-day close and running P&L."""
-    from desk import pnl
-    return pnl.per_position()
+    from desk import pnl, view
+    return view.pnl_positions() if view.is_on() else pnl.per_position()
 
 
 @app.get("/api/bench/daily")
 def bench_daily() -> Any:
     """S&P 500 vs equal-weight / risk-weighted stock basket / account equity, per day (price only)."""
-    from desk import bench
-    return bench.daily()
+    from desk import bench, view
+    return view.bench_daily() if view.is_on() else bench.daily()
 
 
 @app.get("/api/bench/stocks")
 def bench_stocks() -> Any:
-    from desk import bench
-    return bench.stocks()
+    from desk import bench, view
+    return view.bench_stocks() if view.is_on() else bench.stocks()
+
+
+class ViewIn(BaseModel):
+    on: bool
+
+
+@app.get("/api/view")
+def view_info() -> Any:
+    """Local-only filtered view state (the cloud / Netlify build has no such route, so the switch never appears there)."""
+    from desk import view
+    return view.info()
+
+
+@app.post("/api/view")
+def view_set(b: ViewIn) -> Any:
+    from desk import view
+    view.set_on(b.on)
+    return view.info()
 
 
 @app.get("/api/executions")

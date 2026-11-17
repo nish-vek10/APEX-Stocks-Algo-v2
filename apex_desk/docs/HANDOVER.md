@@ -37,6 +37,8 @@ Signals (latest batch) | Watchlist (older unexecuted setups, last decision tag, 
 
 **Benchmark tab (added 04-11-2026):** S&P 500 vs the stocks we hold, price only (day % vs previous close): S&P, portfolio equity, equal-weight and risk-weighted baskets, per-ticker columns, live row every minute (`pnl.live_marks`, `bench.live`). `desk/bench.py`; index from OANDA `SPX500_USD` M5 (cash close = 15:55 ET candle), needs `DESK_OANDA_TOKEN` / `DESK_OANDA_ENV` in `.env`. Supabase `desk_bench_daily` / `desk_bench_stock` (`supabase_migration_v6.sql`). Portfolio = model equity (100k start + all P&L since inception, `pnl_daily.equity`). CLI `python -m desk bench [--live | --check | --refresh]` (`--check` compares stored S&P closes with OANDA daily OHLC and SPY, `--recon` model P&L vs MT5), test `tests/bench_test.py`.
 
+**Filtered view (local only, default OFF):** `desk/view.py`, config `conf/desk.yaml -> view.exclude_closed`. The top-right chip on the LOCAL dashboard (`python -m desk serve`) switches between REAL DATA and FILTERED VIEW; the filtered view recomputes Closed list, Live PnL, Benchmark and portfolio without the listed closed trades and always shows an amber banner stating what is left out. Nothing is deleted; DB, sync, Supabase and Netlify always hold the real data (the route `/api/view` does not exist in the cloud build). Test `tests/view_test.py`.
+
 ## 5. Execution details
 - MT5 comment: entry `DESK_<tier>-<signal id>` (e.g. `DESK_W-4567`), exit `DESK_EXIT_<tier>-<signal id>`. Magic number 20261001 (separate from old system).
 - Symbol: map `config/mt5_symbol_map.yaml` first, auto-resolve unmapped tickers; per attempt tries all variants (`.NAS-24`, `.NYSE-24`, `.NAS`, `.NYSE`) and uses the first that is open to buy and has a live quote.

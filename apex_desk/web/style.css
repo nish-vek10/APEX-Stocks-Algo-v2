@@ -36,6 +36,8 @@ h1,h2,h3{font-family:var(--f-head);text-transform:uppercase;letter-spacing:.04em
 .hdr-right{margin-left:0;display:flex;flex:0 0 auto;gap:clamp(10px,1.2vw,20px);align-items:center;white-space:nowrap}
 .mini b{font:600 15px var(--f-mono);display:block}
 .pill{padding:5px 12px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--warn);background:#ffb54718;border:1px solid #ffb54755;backdrop-filter:var(--blur)}
+.vchip{cursor:pointer;font-family:inherit;color:var(--mut);background:var(--panel2);border-color:var(--line)}.vchip.on{color:#ffb547;background:#ffb54718;border-color:#ffb54766}
+.vbar{padding:9px clamp(14px,1.6vw,28px);font:600 12px var(--f-ui);color:#ffcf85;background:#ffb5471c;border-bottom:1px solid #ffb54755;letter-spacing:.02em}.vbar b{color:#fff}
 .pill.live{color:var(--bad);background:#ff5d7318;border-color:#ff5d7366}
 .sel span{display:block;font-size:10px;color:var(--mut);letter-spacing:.12em;text-transform:uppercase;font-weight:600}
 .sel select,.tools select,.tools input{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:8px 11px;font:500 13px var(--f-ui);outline:none;backdrop-filter:var(--blur)}

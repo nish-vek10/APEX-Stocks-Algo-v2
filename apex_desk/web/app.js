@@ -538,5 +538,23 @@ async function refresh() {
   } catch (e) { toast("Cannot load the desk data: " + e.message, true); }
 }
 const poll = async () => { if (document.hidden || poll.busy) return; poll.busy = true; try { await refresh(); if (!sv()) await loadTab(state.tab); } catch (e) { /* refresh() reports its own errors */ } finally { poll.busy = false; } };
+// ---------- local-only filtered view (the route exists only on the local API; Netlify / cloud never shows it) ----------
+async function initView() {
+  if (window.DESK_CLOUD) return;
+  let v; try { const r = await fetch("/api/view"); if (!r.ok) return; v = await r.json(); } catch (e) { return; }
+  const chip = $("#viewChip"), bar = $("#viewBar");
+  const paint = x => {
+    chip.classList.remove("hidden"); chip.classList.toggle("on", x.on); chip.textContent = x.on ? "FILTERED VIEW" : "REAL DATA";
+    bar.classList.toggle("hidden", !x.on);
+    bar.innerHTML = x.on ? `<b>FILTERED VIEW:</b> ${x.n} closed trades left out (${x.tickers.join(", ")}; ${x.reason}, ${x.pnl < 0 ? "-" : "+"}$${Math.abs(x.pnl).toLocaleString("en-US", {maximumFractionDigits: 0})} realised). ` +
+      `Closed list, Live PnL, Benchmark and portfolio are recomputed without them. The S&P 500 is unchanged and the MT5 Equity card is the real account. Click <b>FILTERED VIEW</b> (top right) to return to the real data.` : "";
+  };
+  paint(v);
+  chip.onclick = async () => {
+    try { v = await (await fetch("/api/view", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({on: !v.on})})).json(); } catch (e) { toast(e.message, true); return; }
+    paint(v); await refresh(); if (!sv()) await loadTab(state.tab);
+  };
+}
+initView();
 (window.DESK_READY || Promise.resolve()).then(() => { refresh(); setInterval(poll, 15000); document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); }); });
 })();
