@@ -92,6 +92,61 @@ function tick() {
 document.querySelectorAll(".candles").forEach((c, k) => { for (let i = 0; i < 22; i++) { const e = document.createElement("i"); const r = Math.abs(Math.sin((i + 1) * (k + 3) * 12.9898) * 43758.5453) % 1; e.style.cssText = `--h:${(10 + r * 34).toFixed(0)}px;--t:${(5 + r * 6).toFixed(1)}s;--d:-${(r * 9).toFixed(1)}s`; c.appendChild(e); } });
 setInterval(tick, 1000);
 
+// ---------- greeting strip: time-of-day greeting + who is signed in (cloud user metadata, else the local reviewer) ----------
+const GREET = {morning: "GOOD MORNING", afternoon: "GOOD AFTERNOON", evening: "GOOD EVENING"};
+const period = h => h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "afternoon" : "evening";
+function greetName() {
+  const c = window.DESK_CLOUD && window.DESK_CLOUD.user ? window.DESK_CLOUD.user() : "";
+  return (c || ($("#reviewer") && $("#reviewer").value) || "").toUpperCase();
+}
+function drawSpark() {                                                         // slow random-walk "price line" behind the glass, redrawn every ~45 s
+  const pts = [], n = 64; let y = 46;
+  for (let i = 0; i <= n; i++) { y = Math.max(30, Math.min(74, y + (Math.random() - .47) * 7 - (i > n * .7 ? 0.9 : 0))); pts.push([i / n * 860, y]); }   // ends left of the date panel
+  const d = pts.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1)).join(" ");
+  const line = $("#gSpark"), fill = $("#gFill"), dot = $("#gDot"); if (!line) return;
+  line.setAttribute("d", d); fill.setAttribute("d", d + " L860 80 L0 80 Z");
+  const len = 6000;                                                       // > on-screen length (non-scaling stroke dashes are in screen px)
+  line.style.strokeDasharray = len; line.style.setProperty("--len", len); line.style.animation = "none"; void line.getBoundingClientRect();
+  line.style.animation = "gDraw 7s cubic-bezier(.4,0,.2,1) forwards";
+  const last = pts[pts.length - 1]; dot.style.left = (last[0] / 10) + "%"; dot.style.top = `calc(22% + ${(78 * last[1] / 80).toFixed(2)}%)`; dot.style.visibility = "hidden"; setTimeout(() => dot.style.visibility = "", 6200);   // tip appears once the line reaches it
+}
+function greet() {
+  const el = $("#greet"); if (!el) return;
+  const now = new Date(Date.now() + offsetMs), pr = period(now.getHours());                        // the viewer's own local time
+  if (!el.classList.contains("p-" + pr)) { el.classList.remove("p-morning", "p-afternoon", "p-evening"); el.classList.add("p-" + pr); }
+  $("#gHello").textContent = GREET[pr];
+  const nm = greetName(); $("#gName").textContent = nm || " "; $(".g-comma").style.display = nm ? "" : "none";
+  const st = state.status;
+  $("#gKicker").textContent = st ? (st.window_open ? "DECISION WINDOW OPEN" : "REVIEW LOCKED UNTIL THE NEXT BATCH") : "WELCOME BACK";
+  $("#gDate").textContent = now.toLocaleDateString("en-GB", {weekday: "short", day: "2-digit", month: "short", year: "numeric"}).toUpperCase();
+  $("#gSub").textContent = `${now.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"})} local · ${Intl.DateTimeFormat().resolvedOptions().timeZone.replace("_", " ")}`;
+}
+drawSpark(); setInterval(drawSpark, 45000); setInterval(greet, 20000);
+
+// ---------- account button (cloud only): red = signed in (menu offers Sign out), green = signed out (menu offers Sign in) ----------
+function renderAcct() {
+  const C = window.DESK_CLOUD, box = $("#acct"); if (!box) return;
+  if (!C || !C.signedIn) { box.classList.add("hidden"); return; }                 // local dashboard has no sign-in
+  const on = C.signedIn();
+  box.classList.remove("hidden"); box.classList.toggle("off", !on);
+  $("#acctBtn").title = on ? `Signed in as ${C.user()}` : "Not signed in";
+  $("#acctLbl").textContent = on ? "SIGNED IN AS" : "NOT SIGNED IN";
+  $("#acctName").textContent = on ? C.user() : "GUEST";
+  $("#acctMail").textContent = on ? C.email() : "Sign in to review and confirm setups";
+  $("#acctActTxt").textContent = on ? "SIGN OUT" : "SIGN IN";
+}
+const acctMenu = open => { $("#acctMenu").classList.toggle("hidden", !open); $("#acctBtn").setAttribute("aria-expanded", String(open)); };
+$("#acctBtn").addEventListener("click", e => { e.stopPropagation(); renderAcct(); acctMenu($("#acctMenu").classList.contains("hidden")); });
+$("#acctMenu").addEventListener("click", e => e.stopPropagation());
+document.addEventListener("click", () => acctMenu(false));
+document.addEventListener("keydown", e => { if (e.key === "Escape") acctMenu(false); });
+$("#acctAct").addEventListener("click", async () => {
+  const C = window.DESK_CLOUD; if (!C) return;
+  const b = $("#acctAct"); b.disabled = true;
+  try { if (C.signedIn()) await C.signOut(); else C.signIn(); } catch (e) { b.disabled = false; toast("Sign out failed: " + e.message, true); }
+});
+window.DESK_ACCT_CHANGED = () => { renderAcct(); greet(); };
+
 // ---------- hero / KPIs / dock ----------
 function renderHero() {
   const s = state.status, c = s.counts, rev = c.trade + c.skip;
@@ -534,7 +589,8 @@ async function refresh() {
     $("#tbPos").textContent = s.exposure.open_positions;
     api("/api/positions?status=closed").then(c => { $("#tbClosed").textContent = c.length; }).catch(() => {});
     $("#tbWatch").textContent = state.signals.filter(x => bdv && x.signal_date < bdv && isTradable(x) && !bset.has(x.ticker)).length;
-    tick(); renderHero(); renderKpis(); renderChips(); renderList(false); renderAction(); fitHeader();      // tab badges change the tab widths
+    const who = greetName().split(" ")[0]; if (who && s.reviewers.includes(who) && sel.value !== who) { sel.value = who; localStorage.setItem("desk_reviewer", who); }
+    greet(); renderAcct(); tick(); renderHero(); renderKpis(); renderChips(); renderList(false); renderAction(); fitHeader();      // tab badges change the tab widths
   } catch (e) { toast("Cannot load the desk data: " + e.message, true); }
 }
 const poll = async () => { if (document.hidden || poll.busy) return; poll.busy = true; try { await refresh(); if (!sv()) await loadTab(state.tab); } catch (e) { /* refresh() reports its own errors */ } finally { poll.busy = false; } };

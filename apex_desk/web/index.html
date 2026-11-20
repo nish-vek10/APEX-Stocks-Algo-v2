@@ -25,6 +25,14 @@
     <button class="tab" data-tab="history">History</button>
     <button class="tab" data-tab="audit">Audit</button>
   </nav>
+  <!-- account: red sign-out when signed in, green sign-in when not (cloud only) -->
+  <div class="acct hidden" id="acct">
+    <button class="acct-btn" id="acctBtn" aria-haspopup="menu" aria-expanded="false" title="Account"><svg class="i-out" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><svg class="i-in" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></button>
+    <div class="acct-menu hidden" id="acctMenu" role="menu">
+      <div class="acct-who"><small id="acctLbl">SIGNED IN AS</small><b id="acctName">--</b><span id="acctMail">--</span></div>
+      <button class="acct-act" id="acctAct" role="menuitem"><svg class="i-out" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><svg class="i-in" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg><span id="acctActTxt">SIGN OUT</span></button>
+    </div>
+  </div>
   <div class="hdr-right">
     <div class="mini"><small>LONDON</small><b id="clkLon">--:--:--</b></div>
     <div class="mini"><small>NEW YORK</small><b id="clkNy">--:--:--</b></div>
@@ -34,6 +42,25 @@
   </div>
 </header>
 <div class="vbar hidden" id="viewBar"></div>
+
+<!-- greeting strip: time-of-day greeting + signed-in user (cloud) / reviewer (local) -->
+<section class="greet p-afternoon" id="greet" aria-live="polite">
+  <div class="g-aurora"></div>
+  <div class="g-grid"></div>
+  <svg class="g-spark" viewBox="0 0 1000 80" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="gSparkGrad" x1="0" x2="1"><stop offset="0" stop-color="var(--g1)" stop-opacity="0"/><stop offset=".35" stop-color="var(--g1)"/><stop offset="1" stop-color="var(--g2)"/></linearGradient>
+      <linearGradient id="gFillGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--g1)" stop-opacity=".22"/><stop offset="1" stop-color="var(--g1)" stop-opacity="0"/></linearGradient></defs>
+    <path id="gFill" fill="url(#gFillGrad)"/><path id="gSpark" class="g-line" fill="none" stroke="url(#gSparkGrad)"/>
+  </svg>
+  <i class="g-dot" id="gDot" aria-hidden="true"></i>
+  <div class="g-sweep"></div>
+  <div class="g-orb" aria-hidden="true"><span class="g-halo"></span><span class="g-ring"></span><span class="g-ring r2"></span><span class="g-core"></span></div>
+  <div class="g-txt">
+    <small id="gKicker">WELCOME BACK</small>
+    <h2><span id="gHello">GOOD AFTERNOON</span><span class="g-comma">,</span> <span class="g-name" id="gName">&nbsp;</span></h2>
+  </div>
+  <div class="g-right"><b id="gDate">--</b><span id="gSub">--</span></div>
+</section>
 
 <section class="hero">
   <div class="hero-l">

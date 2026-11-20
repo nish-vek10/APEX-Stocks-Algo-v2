@@ -111,6 +111,24 @@ async function api(path, opt) {
   if (p === "/api/audit") return ok(await sb.from("desk_audit").select("*").order("id", {ascending: false}).limit(100));
   throw new Error("Unsupported in cloud mode: " + p);
 }
-window.DESK_CLOUD = {api};
-window.DESK_READY = sb.auth.getSession().then(({data}) => { session = data.session; return session ? null : loginGate(); });
+// Greeting name: user_metadata.display_name (e.g. "Anish V."), else full_name -> "ANISH V.", else the email's local part. Upper case.
+function nameOf(u) {
+  const m = (u && u.user_metadata) || {};
+  let n = (m.display_name || "").trim();
+  if (!n && m.full_name) { const p = String(m.full_name).trim().split(/\s+/); n = p[0] + (p.length > 1 ? " " + p[p.length - 1][0] + "." : ""); }
+  if (!n && u && u.email) n = u.email.split("@")[0].split(/[._-]+/)[0];
+  return n.toUpperCase();
+}
+window.DESK_CLOUD = {
+  api, user: () => nameOf(session && session.user),
+  signedIn: () => !!session,
+  email: () => (session && session.user && session.user.email) || "",
+  signOut: async () => { await sb.auth.signOut({scope: "local"}); session = null; location.reload(); },   // this browser only; reload shows the sign-in page
+  signIn: () => location.reload(),                                                                        // no session -> DESK_READY shows the sign-in page
+};
+sb.auth.onAuthStateChange((_e, s) => { session = s; if (window.DESK_ACCT_CHANGED) window.DESK_ACCT_CHANGED(); });   // e.g. token expired -> button turns green
+window.DESK_READY = sb.auth.getSession().then(async ({data}) => {
+  session = data.session;
+  if (!session) { await loginGate(); session = (await sb.auth.getSession()).data.session; }
+});
 })();
