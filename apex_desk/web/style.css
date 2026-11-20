@@ -261,10 +261,10 @@ tr.deckrow>td{background:rgba(255,255,255,.02);padding:12px 16px 16px}.decks-h{f
 .g-ring.r2{inset:-3px;border-top-color:transparent;border-bottom-color:var(--g3);border-left-color:color-mix(in srgb,var(--g3) 30%,transparent);animation-duration:15s;animation-direction:reverse;opacity:.7}
 .g-txt{position:relative;z-index:4;min-width:0}
 .g-txt small{font-size:9.5px;letter-spacing:.32em;color:color-mix(in srgb,var(--g1) 70%,#fff);opacity:.85;margin-bottom:2px}
-.g-txt h2{margin:0;font:700 clamp(17px,1.55vw,23px)/1.15 var(--f-head);letter-spacing:.08em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+.g-txt h2{margin:0;font:700 clamp(17px,1.55vw,23px)/1.15 var(--f-head);letter-spacing:.06em;text-transform:none;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   text-shadow:0 2px 18px rgba(0,0,0,.35)}
 .g-comma{color:var(--mut)}
-.g-name{background:linear-gradient(100deg,#fff 0%,var(--g1) 30%,#fff 50%,var(--g3) 70%,#fff 100%) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+.g-name{text-transform:uppercase;letter-spacing:.08em;background:linear-gradient(100deg,#fff 0%,var(--g1) 30%,#fff 50%,var(--g3) 70%,#fff 100%) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
   animation:gShimmer 9s ease-in-out infinite;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--g1) 45%,transparent))}
 .g-right{position:relative;z-index:4;margin-left:auto;text-align:right;flex:none;padding-left:18px;border-left:1px solid var(--line2)}
 .g-right b{display:block;font:600 13px var(--f-mono);letter-spacing:.06em;color:#fff}

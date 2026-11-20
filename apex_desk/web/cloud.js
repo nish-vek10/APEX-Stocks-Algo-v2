@@ -126,9 +126,10 @@ window.DESK_CLOUD = {
   signOut: async () => { await sb.auth.signOut({scope: "local"}); session = null; location.reload(); },   // this browser only; reload shows the sign-in page
   signIn: () => location.reload(),                                                                        // no session -> DESK_READY shows the sign-in page
 };
-sb.auth.onAuthStateChange((_e, s) => { session = s; if (window.DESK_ACCT_CHANGED) window.DESK_ACCT_CHANGED(); });   // e.g. token expired -> button turns green
+sb.auth.onAuthStateChange((_e, s) => { session = s && session && s.user && session.user && s.user.id === session.user.id ? {...s, user: {...s.user, user_metadata: {...s.user.user_metadata, ...session.user.user_metadata}}} : s; if (window.DESK_ACCT_CHANGED) window.DESK_ACCT_CHANGED(); });   // e.g. token expired -> button turns green
 window.DESK_READY = sb.auth.getSession().then(async ({data}) => {
   session = data.session;
   if (!session) { await loginGate(); session = (await sb.auth.getSession()).data.session; }
+  try { const r = await sb.auth.getUser(); if (r.data && r.data.user && session) session = {...session, user: r.data.user}; } catch (e) { /* keep the cached user */ }   // fresh metadata (display name) from the server, not the cached token
 });
 })();

@@ -93,7 +93,7 @@ document.querySelectorAll(".candles").forEach((c, k) => { for (let i = 0; i < 22
 setInterval(tick, 1000);
 
 // ---------- greeting strip: time-of-day greeting + who is signed in (cloud user metadata, else the local reviewer) ----------
-const GREET = {morning: "GOOD MORNING", afternoon: "GOOD AFTERNOON", evening: "GOOD EVENING"};
+const GREET = {morning: "Good Morning", afternoon: "Good Afternoon", evening: "Good Evening"};   // greeting in title case, name in caps
 const period = h => h >= 5 && h < 12 ? "morning" : h >= 12 && h < 17 ? "afternoon" : "evening";
 function greetName() {
   const c = window.DESK_CLOUD && window.DESK_CLOUD.user ? window.DESK_CLOUD.user() : "";
