@@ -147,6 +147,49 @@ $("#acctAct").addEventListener("click", async () => {
 });
 window.DESK_ACCT_CHANGED = () => { renderAcct(); greet(); };
 
+// coefficient box: right edge lines up with the 4th KPI card (Open positions); never runs into the timers
+function fitAc() {
+  const box = $("#acBox"), k = document.querySelectorAll("#kpis .kpi")[3]; if (!box || box.classList.contains("hidden") || !k) return;
+  const b = box.getBoundingClientRect(); let w = k.getBoundingClientRect().right - b.left;
+  const tm = $(".timers"); if (tm) { const t = tm.getBoundingClientRect(); if (t.left > b.left && t.top < b.bottom && t.bottom > b.top) w = Math.min(w, t.left - b.left - 24); }
+  box.style.maxWidth = "none"; box.style.width = w > 420 ? Math.floor(w) + "px" : "";
+}
+let fitAcT; window.addEventListener("resize", () => { clearTimeout(fitAcT); fitAcT = setTimeout(fitAc, 120); });
+
+// ---------- APEX Coefficient (manager's score): local dashboard only, proxied by /api/coef so the key stays server-side ----------
+const acState = {};                                                               // ticker -> last result (cached 15 min on the server too)
+const acOn = () => true;                                                          // local: /api/coef (FastAPI); cloud: Netlify function
+const acCls = r => !r ? "" : r.ac == null ? "na" : r.ac >= 65 ? "hi" : r.ac >= 45 ? "mid" : "lo";
+const acChip = t => { const r = acState[t]; return !r ? "AC" : r.ac == null ? "AC n/a" : `AC ${r.ac} · ${r.clip}`; };
+async function acFetch(t, fresh) {
+  t = t.toUpperCase();
+  const c = acState[t];
+  if (!fresh && c && Date.now() - c._at < 15 * 60000) return {...c, cached: true};   // 15 min browser cache: repeat clicks cost no API calls
+  const r = await api(`/api/coef?ticker=${encodeURIComponent(t)}${fresh ? "&fresh=true" : ""}`);
+  r._at = Date.now(); acState[(r.ticker || t).toUpperCase()] = r; return r;
+}
+function acShow(r, err) {
+  const out = $("#acOut"); if (!out) return;
+  out.className = "ac-out " + (err ? "err" : acCls(r));
+  $("#acArc").style.strokeDashoffset = String(157.08 * (1 - (err || r.ac == null ? 0 : Math.max(0, Math.min(100, r.ac)) / 100)));
+  $("#acVal").textContent = err ? "!" : r.ac == null ? "n/a" : r.ac;
+  $("#acTk").textContent = err ? (err.t || "ERROR") : r.ticker;
+  $("#acClip").textContent = err ? "ERROR" : (r.clip || "-").toUpperCase();
+  $("#acSum").textContent = err ? err.message : (r.summary || "");
+  $("#acAsof").textContent = err ? "" : `${r.model || ""} · as of ${r.asof ? fmtTs(r.asof.replace("T", " ")) + " UTC" : "-"}${r.cached ? " · cached" : ""}`;
+}
+if (acOn() && $("#acBox")) {
+  $("#acBox").classList.remove("hidden");
+  $("#acForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const t = $("#acTicker").value.trim().toUpperCase(); if (!t) return;
+    const b = $("#acGo"); b.disabled = true; $("#acOut").classList.add("ac-busy");
+    try { acShow(await acFetch(t, e.submitter && e.submitter.dataset.fresh)); document.querySelectorAll(".card").forEach(c => { const s = state.signals.find(x => String(x.id) === c.dataset.id); const k = c.querySelector('[data-f="ac"]'); if (s && k && s.ticker === t) { k.className = "acb " + acCls(acState[t]); k.textContent = acChip(t); } }); }
+    catch (err) { err.t = t; acShow(null, err); }
+    finally { b.disabled = false; $("#acOut").classList.remove("ac-busy"); }
+  });
+}
+
 // ---------- hero / KPIs / dock ----------
 function renderHero() {
   const s = state.status, c = s.counts, rev = c.trade + c.skip;
@@ -264,7 +307,7 @@ function cardHtml(s) {
     <span class="badge b-s">Stage ${s.stage} ${s.stage_name}</span>
     <span class="badge b-age" title="Signal formed at the close of ${s.signal_date}">Signal ${dmy(s.signal_date)} &middot; ${ageTxt(s)}</span>
     ${prevTag(s)}${s.watch && !TRADABLE.includes(s.tier) ? '<span class="badge b-star">&#9733; Starred</span>' : ""}<span class="badge b-bad hidden" data-f="bm"></span>
-    <span class="right"><span class="rm" title="Tier risk multiple">Risk ×${s.risk_mult || 1}</span><span class="state" data-f="state"></span>
+    <span class="right">${acOn() ? `<button class="acb ${acCls(acState[s.ticker])}" data-f="ac" title="APEX Coefficient score (click to fetch, shift-click to refresh)">${acChip(s.ticker)}</button>` : ""}<span class="rm" title="Tier risk multiple">Risk ×${s.risk_mult || 1}</span><span class="state" data-f="state"></span>
     <a href="https://www.tradingview.com/chart/?symbol=${s.ticker}" target="_blank" rel="noopener">OPEN IN TRADINGVIEW &#8599;</a></span></div>
   <div class="hint-bt">${info ? "Info only. Star it to make it tradable and keep it on the Watchlist." : (s.setup !== "BRK" && SI.backtest ? "Backtest: " + SI.backtest : "Tier " + s.tier + " backtest: " + (T.backtest || ""))}</div>
   <div class="metrics">
@@ -311,6 +354,10 @@ async function decide(s, d, el) {
 }
 function buildCard(s) {
   const el = document.createElement("div"); el.dataset.id = s.id; el.innerHTML = cardHtml(s);
+  const acb = el.querySelector('[data-f="ac"]');
+  if (acb) acb.onclick = async e => { e.stopPropagation(); acb.classList.add("busy"); acb.textContent = "AC …";
+    try { const r = await acFetch(s.ticker, e.shiftKey); acb.className = "acb " + acCls(r); acb.textContent = acChip(s.ticker); acb.title = r.summary || ""; acShow(r); }
+    catch (err) { acb.className = "acb lo"; acb.textContent = "AC ×"; acb.title = err.message; toast(err.message, true); } };
   el.onmouseenter = () => state.hover = {s, el}; el.onmouseleave = () => { if (state.hover && state.hover.el === el) state.hover = null; };
   if (!isTradable(s)) {
     el.querySelector('[data-f="star"]').onclick = async () => { try { await api(`/api/signals/${s.id}/watch`, {body: {by: reviewer()}}); toast(`${s.ticker} is starred: it is now tradable and stays on the Watchlist.`); await refresh(); } catch (e) { toast(e.message, true); } };
@@ -590,7 +637,7 @@ async function refresh() {
     api("/api/positions?status=closed").then(c => { $("#tbClosed").textContent = c.length; }).catch(() => {});
     $("#tbWatch").textContent = state.signals.filter(x => bdv && x.signal_date < bdv && isTradable(x) && !bset.has(x.ticker)).length;
     const who = greetName().split(" ")[0]; if (who && s.reviewers.includes(who) && sel.value !== who) { sel.value = who; localStorage.setItem("desk_reviewer", who); }
-    greet(); renderAcct(); tick(); renderHero(); renderKpis(); renderChips(); renderList(false); renderAction(); fitHeader();      // tab badges change the tab widths
+    greet(); renderAcct(); tick(); renderHero(); renderKpis(); fitAc(); renderChips(); renderList(false); renderAction(); fitHeader();      // tab badges change the tab widths
   } catch (e) { toast("Cannot load the desk data: " + e.message, true); }
 }
 const poll = async () => { if (document.hidden || poll.busy) return; poll.busy = true; try { await refresh(); if (!sv()) await loadTab(state.tab); } catch (e) { /* refresh() reports its own errors */ } finally { poll.busy = false; } };

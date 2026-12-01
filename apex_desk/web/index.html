@@ -68,6 +68,18 @@
     <p id="heroSub" class="muted">--</p>
     <div class="progress"><div id="revBar"></div></div>
     <div class="progress-l" id="revText">--</div>
+    <!-- APEX Coefficient (manager's score). Local dashboard only for now: /api/coef proxies the call, the key stays in .env -->
+    <div class="acbox hidden" id="acBox">
+      <div class="ac-head"><span class="ac-logo">AC</span><div><b>APEX COEFFICIENT</b><small>Score 0-100 · size cap</small></div></div>
+      <form class="ac-form" id="acForm" autocomplete="off">
+        <input id="acTicker" maxlength="10" placeholder="TICKER" spellcheck="false" aria-label="Ticker">
+        <button type="submit" id="acGo"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>SCORE</span></button>
+      </form>
+      <div class="ac-out na" id="acOut">
+        <div class="ac-gauge"><svg viewBox="0 0 60 60" aria-hidden="true"><circle class="bg" cx="30" cy="30" r="25"/><circle class="fg" id="acArc" cx="30" cy="30" r="25"/></svg><b id="acVal">--</b></div>
+        <div class="ac-meta"><div class="ac-top"><span class="ac-tk" id="acTk">READY</span><span class="ac-clip" id="acClip">--</span></div><p id="acSum">Type a ticker and press Score, or click AC on any card.</p><em id="acAsof"></em></div>
+      </div>
+    </div>
   </div>
   <div class="timers">
     <div class="tcol">

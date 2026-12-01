@@ -262,6 +262,16 @@ def history(limit: int = Query(300, le=1000)) -> Any:
                 "ORDER BY signal_date DESC, ticker LIMIT ?", (limit,))
 
 
+@app.get("/api/coef")
+def coef(ticker: str, fresh: bool = False) -> Any:
+    """APEX Coefficient for one ticker (proxied server-side: the key stays in .env). Cached 15 min per ticker."""
+    from desk import coef as ac
+    try:
+        return ac.score(ticker, fresh=fresh)
+    except ac.CoefError as e:
+        return JSONResponse({"detail": e.message, "retry_after": e.retry_after}, status_code=e.status)
+
+
 app.mount("/static", StaticFiles(directory=str(WEB)), name="static")
 
 

@@ -108,6 +108,12 @@ async function api(path, opt) {
       mt5_volume: q.mt5_volume, stop_distance: q.stop_distance, pos_status: q.status, exit_date: q.exit_date, exit_price: q.exit_price, exit_reason: q.exit_reason, pnl_total: q.pnl_total, pnl_r: q.pnl_r}; });
   }
   if (p === "/api/history") return ok(await sb.from("desk_signals").select("signal_date,entry_date,ticker,tier,setup,decision,decided_by,exec_status,dist200,days_since_s2,watch,last_decision,last_decision_date,risk_pct").or("tier.in.(A,B,W),watch.eq.true").order("signal_date", {ascending: false}).limit(500));
+  if (p === "/api/coef") {                                                     // APEX Coefficient via the Netlify function (key stays server-side)
+    const r = await fetch("/.netlify/functions/coef?ticker=" + encodeURIComponent(u.searchParams.get("ticker") || ""), {headers: {Authorization: `Bearer ${(session && session.access_token) || ""}`}});
+    let d = {}; try { d = await r.json(); } catch (e) { /* empty */ }
+    if (!r.ok) throw new Error(d.detail || `Coefficient error ${r.status}`);
+    return d;
+  }
   if (p === "/api/audit") return ok(await sb.from("desk_audit").select("*").order("id", {ascending: false}).limit(100));
   throw new Error("Unsupported in cloud mode: " + p);
 }

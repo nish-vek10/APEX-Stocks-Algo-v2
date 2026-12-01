@@ -12,7 +12,7 @@ from desk import settings
 
 def main() -> None:
     ap = argparse.ArgumentParser(prog="desk")
-    ap.add_argument("cmd", choices=["serve", "scan", "execute", "snapshot", "scheduler", "status", "sync", "requeue", "force-queue", "pnl", "bench"])
+    ap.add_argument("cmd", choices=["serve", "scan", "execute", "snapshot", "scheduler", "status", "sync", "requeue", "force-queue", "pnl", "bench", "coef"])
     ap.add_argument("tickers", nargs="*", help="force-queue: tickers to queue for today's open, e.g. CCB")
     ap.add_argument("--risk", type=float, default=None, help="force-queue: risk %% of equity override, e.g. 0.5")
     ap.add_argument("--host", default="127.0.0.1")
@@ -84,6 +84,13 @@ def main() -> None:
                       f"| entry_date {s['entry_date']} | est {s['est_shares']} sh, ${s['est_risk']:.0f} risk")
             except (PermissionError, KeyError, ValueError) as e:
                 print(f"REFUSED {t}: {e}")
+    elif a.cmd == "coef":
+        from desk import coef as ac
+        for t in a.tickers or ["AAPL"]:
+            try:
+                print(json.dumps(ac.score(t), indent=2))
+            except ac.CoefError as e:
+                print(f"{t}: {e.status} {e.message}")
     elif a.cmd == "status":
         from desk import clock
         print(json.dumps(clock.status(), indent=2))
